@@ -1,0 +1,60 @@
+version: '3.8'
+
+services:
+  supabase:
+    image: supabase/postgres:15.1.0.187
+    container_name: carbonsphere-db
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: carbonsphere
+      POSTGRES_USER: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - supabase_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: carbonsphere-backend
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@supabase:5432/carbonsphere
+      - SUPABASE_URL=http://supabase:5432
+      - SUPABASE_KEY=postgres
+      - INFERENCE_MODE=byok
+    depends_on:
+      supabase:
+        condition: service_healthy
+    volumes:
+      - ./backend:/app
+      - ./uploads:/app/uploads
+      - ./checkpoints:/app/checkpoints
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: carbonsphere-frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:8000
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+      - /app/.next
+    command: npm run dev
+
+volumes:
+  supabase_data:

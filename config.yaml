@@ -1,0 +1,76 @@
+# config.yaml
+inference_mode: auto
+
+server:
+  host: 0.0.0.0
+  port: 8000
+  log_level: INFO
+
+database:
+  supabase_url: ${SUPABASE_URL:-http://supabase:5432}
+  supabase_key: ${SUPABASE_KEY:-postgres}
+
+rag:
+  embedding_model: BAAI/bge-m3
+  top_k: 8
+
+gee:
+  service_account_key_path: ${GEE_SERVICE_ACCOUNT_KEY_PATH:-./service-account.json}
+  cache_ttl_days: 7
+  max_retries: 5
+  retry_max_wait_seconds: 60
+
+llm_gateway:
+  default_provider: anthropic
+  default_model: claude-sonnet-4-6
+  fallback_chain:
+    - openai/gpt-4o
+    - google/gemini-2.5-pro
+  budget:
+    monthly_limit_usd: 50.0
+    knowledge_brain_budget_pct: 30
+  providers:
+    anthropic:
+      temperature: 0.2
+      max_tokens: 4096
+    openai:
+      temperature: 0.2
+      max_tokens: 4096
+    google:
+      temperature: 0.2
+      max_tokens: 4096
+
+knowledge_brain:
+  enabled: true
+  auto_start: true
+  ranking_algorithm: ucb1  # ucb1 or thompson
+  dedup_similarity_threshold: 0.92
+  ingestion:
+    arxiv:
+      enabled: true
+      schedule: "0 2 * * *"  # Daily at 2 AM
+      max_results_per_batch: 50
+    registries:
+      enabled: true
+      schedule: "0 3 * * 0"  # Weekly on Sunday at 3 AM
+    market:
+      enabled: true
+      schedule: "0 */6 * * *"  # Every 6 hours
+  learning:
+    pruning_enabled: true
+    min_quality_score: 0.3
+    max_age_days: 365
+
+agents:
+  orchestrator_enabled: true
+  timeout_seconds: 300
+  max_retries: 3
+
+portfolio:
+  optimization_enabled: true
+  max_portfolio_size: 50
+  risk_free_rate: 0.02
+
+compliance:
+  corsia_enabled: true
+  euts_enabled: true
